@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sma Bi — The bin that knows who wasted what</title>
+<meta name="description" content="Sma Bi is a face-triggered smart dustbin that ties every gram of food waste to a person and a fine, automatically." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#10160f;
+    --bg-soft:#141c12;
+    --panel:#1a2317;
+    --panel-2:#1f2a1c;
+    --line:rgba(241,240,234,.09);
+    --line-strong:rgba(241,240,234,.18);
+    --ink:#f2f1ea;
+    --ink-dim:#a7b3a2;
+    --ink-faint:#69756a;
+    --green:#a4d066;
+    --green-deep:#77a24a;
+    --green-glow:rgba(164,208,102,.35);
+    --amber:#eaa53d;
+    --amber-deep:#b97a24;
+    --amber-glow:rgba(234,165,61,.35);
+    --radius:20px;
+    --radius-sm:12px;
+    --disp:'Space Grotesk', sans-serif;
+    --body:'Inter', sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --maxw:1180px;
+    --ease:cubic-bezier(.16,.8,.24,1);
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
+  }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  img,canvas{display:block; max-width:100%;}
+  a{color:inherit;}
+  h1,h2,h3{font-family:var(--disp); margin:0; letter-spacing:-0.01em;}
+  p{margin:0;}
+  ::selection{background:var(--green); color:#0c1109;}
+
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 28px;}
+  @media (max-width:640px){ .wrap{padding:0 20px;} }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--green);
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px; height:6px; border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 0 3px var(--green-glow);
+  }
+
+  .section-head{max-width:640px; margin-bottom:52px;}
+  .section-head h2{font-size:clamp(28px,4vw,42px); margin-top:14px; font-weight:600;}
+  .section-head p{margin-top:16px; color:var(--ink-dim); font-size:17px; max-width:520px;}
+
+  section{padding:104px 0;}
+  @media (max-width:768px){ section{padding:76px 0;} }
+
+  .reveal{opacity:0; transform:translateY(22px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+  .reveal.in-view{opacity:1; transform:translateY(0);}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    font-family:var(--body); font-weight:600; font-size:15px;
+    padding:13px 22px; border-radius:999px; text-decoration:none;
+    border:1px solid transparent; cursor:pointer; white-space:nowrap;
+    transition:transform .25s var(--ease), background .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--green); color:#0c1109; box-shadow:0 0 0 0 var(--green-glow);}
+  .btn-primary:hover{box-shadow:0 6px 24px -4px var(--green-glow); transform:translateY(-1px);}
+  .btn-ghost{background:transparent; border-color:var(--line-strong); color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--green); color:var(--green);}
+
+  /* ---------- nav ---------- */
+  .nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    background:linear-gradient(to bottom, rgba(16,22,15,.92), rgba(16,22,15,.7));
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:var(--maxw); margin:0 auto; padding:16px 28px;
+    display:flex; align-items:center; justify-content:space-between; gap:24px;
+  }
+  .logo{
+    font-family:var(--disp); font-weight:700; font-size:20px; text-decoration:none;
+    letter-spacing:-.01em; color:var(--ink);
+  }
+  .logo span{color:var(--green);}
+  .nav-links{display:flex; gap:30px; font-size:14.5px;}
+  .nav-links a{text-decoration:none; color:var(--ink-dim); transition:color .2s;}
+  .nav-links a:hover{color:var(--ink);}
+  .nav-toggle{display:none; background:none; border:none; color:var(--ink); cursor:pointer; padding:6px;}
+  @media (max-width:860px){
+    .nav-links{display:none;}
+    .nav-cta{display:none;}
+    .nav-toggle{display:block;}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:172px 0 90px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute; inset:-20% -10% auto -10%; height:640px;
+    background:radial-gradient(closest-side, rgba(164,208,102,.14), transparent 70%);
+    pointer-events:none;
+  }
+  .hero-grid{
+    position:relative; z-index:1;
+    display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center;
+  }
+  @media (max-width:960px){ .hero-grid{grid-template-columns:1fr;} }
+
+  .hero h1{
+    font-size:clamp(38px,5.6vw,64px);
+    font-weight:600; line-height:1.03;
+  }
+  .hero h1 em{color:var(--green); font-style:normal;}
+  .hero-sub{margin-top:22px; font-size:18px; color:var(--ink-dim); max-width:480px;}
+  .hero-cta-row{display:flex; gap:14px; margin-top:34px; flex-wrap:wrap;}
+
+  .hero-stats{display:flex; gap:34px; margin-top:52px; flex-wrap:wrap;}
+  .hero-stats div{min-width:110px;}
+  .hero-stats .num{font-family:var(--mono); font-size:22px; color:var(--ink); font-weight:500;}
+  .hero-stats .lbl{font-size:12.5px; color:var(--ink-faint); margin-top:4px; max-width:130px;}
+
+  .rig-wrap{position:relative;}
+  .rig-frame{
+    position:relative; border-radius:28px; overflow:hidden;
+    background:linear-gradient(160deg, var(--panel), var(--bg-soft));
+    border:1px solid var(--line);
+    aspect-ratio:1/1;
+  }
+  #bin-canvas{position:absolute; inset:0; width:100%; height:100%;}
+  .hud{
+    position:absolute; left:18px; top:18px; right:18px;
+    display:flex; flex-direction:column; gap:10px;
+    font-family:var(--mono); font-size:12.5px; pointer-events:none;
+  }
+  .hud-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:rgba(10,14,9,.55);
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    padding:9px 12px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-status{display:flex; align-items:center; gap:8px; color:var(--ink);}
+  .hud-dot{width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px var(--green-glow); transition:background .3s, box-shadow .3s;}
+  .hud-dot.busy{background:var(--amber); box-shadow:0 0 0 4px var(--amber-glow);}
+  .hud-metrics{display:flex; gap:8px;}
+  .hud-metric{
+    flex:1; background:rgba(10,14,9,.55); border:1px solid var(--line-strong);
+    border-radius:10px; padding:10px 12px; backdrop-filter:blur(6px);
+  }
+  .hud-metric .k{color:var(--ink-faint); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;}
+  .hud-metric .v{color:var(--ink); font-size:16px; margin-top:3px;}
+  .rig-caption{
+    margin-top:14px; font-family:var(--mono); font-size:12px; color:var(--ink-faint);
+    text-align:center;
+  }
+
+  /* ---------- problem ---------- */
+  .problem-grid{display:grid; grid-template-columns:1fr 1fr; gap:28px;}
+  @media (max-width:860px){ .problem-grid{grid-template-columns:1fr;} }
+  .quote-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:34px; display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .quote-card p.q{font-family:var(--disp); font-size:24px; line-height:1.35; font-weight:500;}
+  .quote-card .attr{margin-top:22px; font-family:var(--mono); font-size:12.5px; color:var(--ink-faint);}
+  .issue-list{display:flex; flex-direction:column; gap:14px;}
+  .issue{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:20px 22px; display:flex; gap:14px; align-items:flex-start;
+  }
+  .issue .tag{
+    font-family:var(--mono); font-size:11px; color:var(--amber);
+    border:1px solid rgba(234,165,61,.35); border-radius:6px; padding:3px 7px;
+    flex-shrink:0; margin-top:2px;
+  }
+  .issue p{color:var(--ink-dim); font-size:15px;}
+
+  .fao-line{
+    margin-top:28px; font-size:14.5px; color:var(--ink-faint); max-width:720px;
+  }
+  .fao-line strong{color:var(--ink);}
+
+  /* ---------- how it works ---------- */
+  .pipeline{position:relative; margin-top:8px;}
+  .pipeline::before{
+    content:""; position:absolute; left:29px; top:8px; bottom:8px; width:1px;
+    background:linear-gradient(var(--green), var(--line) 90%);
+  }
+  @media (max-width:640px){ .pipeline::before{left:23px;} }
+  .step{
+    position:relative; display:grid; grid-template-columns:60px 1fr; gap:22px;
+    padding:26px 0;
+  }
+  @media (max-width:640px){ .step{grid-template-columns:48px 1fr; gap:16px;} }
+  .step-code{
+    font-family:var(--mono); font-size:13px; color:var(--bg);
+    width:44px; height:44px; border-radius:50%;
+    background:var(--panel-2); border:1px solid var(--line-strong); color:var(--green);
+    display:flex; align-items:center; justify-content:center; font-weight:500;
+    position:relative; z-index:1;
+  }
+  @media (max-width:640px){ .step-code{width:36px; height:36px; font-size:11px;} }
+  .step-body h3{font-size:19px; font-weight:600;}
+  .step-body .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; color:var(--green);
+    text-transform:uppercase; display:block; margin-bottom:6px;
+  }
+  .step-body p{margin-top:8px; color:var(--ink-dim); font-size:15px; max-width:560px;}
+
+  /* ---------- different: feature grid ---------- */
+  .feat-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:768px){ .feat-grid{grid-template-columns:1fr;} }
+  .feat-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:30px; transition:border-color .25s, transform .25s;
+  }
+  .feat-card:hover{border-color:var(--line-strong); transform:translateY(-2px);}
+  .feat-icon{width:38px; height:38px; margin-bottom:18px;}
+  .feat-card h3{font-size:18px; font-weight:600;}
+  .feat-card p{margin-top:10px; color:var(--ink-dim); font-size:14.5px;}
+
+  /* ---------- impact ---------- */
+  .impact-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  @media (max-width:860px){ .impact-grid{grid-template-columns:1fr;} }
+  .impact-card{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:var(--radius);
+    padding:32px;
+  }
+  .impact-card .num{
+    font-family:var(--disp); font-size:44px; font-weight:700; color:var(--green);
+  }
+  .impact-card .lbl{margin-top:10px; font-size:14.5px; color:var(--ink-dim);}
+  .sdg-row{display:flex; gap:10px; margin-top:36px; flex-wrap:wrap;}
+  .sdg-chip{
+    font-family:var(--mono); font-size:11.5px; color:var(--ink);
+    border:1px solid var(--line-strong); border-radius:999px; padding:7px 14px;
+    background:var(--panel);
+  }
+  .sdg-chip b{color:var(--amber);}
+
+  /* ---------- who it's for ---------- */
+  .who-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  @media (max-width:860px){ .who-grid{grid-template-columns:1fr;} }
+  .who-card{
+    border:1px solid var(--line); border-radius:var(--radius); padding:28px;
+    background:linear-gradient(160deg, var(--panel), var(--bg-soft));
+  }
+  .who-card .n{font-family:var(--mono); font-size:12px; color:var(--ink-faint);}
+  .who-card h3{margin-top:10px; font-size:19px; font-weight:600;}
+  .who-card p{margin-top:10px; color:var(--ink-dim); font-size:14.5px;}
+
+  /* ---------- roadmap ---------- */
+  .road-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
+  @media (max-width:860px){ .road-grid{grid-template-columns:1fr;} }
+  .road-col{padding:30px; border-left:1px solid var(--line);}
+  .road-col:first-child{border-left:none;}
+  @media (max-width:860px){ .road-col{border-left:none; border-top:1px solid var(--line);} .road-col:first-child{border-top:none;} }
+  .road-col .tag{font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--amber);}
+  .road-col h3{margin-top:10px; font-size:20px; font-weight:600;}
+  .road-col ul{list-style:none; margin:18px 0 0; padding:0; display:flex; flex-direction:column; gap:11px;}
+  .road-col li{font-size:14.5px; color:var(--ink-dim); padding-left:16px; position:relative;}
+  .road-col li::before{content:"—"; position:absolute; left:0; color:var(--ink-faint);}
+
+  /* ---------- pilot / team ---------- */
+  .pilot{
+    background:linear-gradient(160deg, var(--panel-2), var(--bg-soft));
+    border:1px solid var(--line); border-radius:28px;
+    padding:56px; display:grid; grid-template-columns:1.2fr .8fr; gap:40px; align-items:center;
+  }
+  @media (max-width:860px){ .pilot{grid-template-columns:1fr; padding:36px 26px;} }
+  .pilot h2{font-size:clamp(26px,3.4vw,36px); font-weight:600;}
+  .pilot p{margin-top:14px; color:var(--ink-dim); font-size:15.5px; max-width:460px;}
+  .team-list{display:flex; flex-direction:column; gap:10px;}
+  .team-list .lbl{font-family:var(--mono); font-size:11px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.1em; margin-bottom:6px;}
+  .team-list .name{font-size:15px; color:var(--ink);}
+  .pilot-cta{margin-top:26px; display:flex; gap:14px; flex-wrap:wrap;}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line); padding:44px 0; margin-top:20px;}
+  .foot-inner{display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;}
+  .foot-inner .logo{font-size:17px;}
+  .foot-links{display:flex; gap:22px; font-size:13.5px; color:var(--ink-faint);}
+  .foot-links a{text-decoration:none;}
+  .foot-links a:hover{color:var(--ink);}
+  .foot-copy{font-size:12.5px; color:var(--ink-faint); font-family:var(--mono);}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="#top" class="logo">Sma<span>Bi</span></a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#impact">Impact</a>
+      <a href="#who">Who it's for</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <a href="#pilot" class="btn btn-ghost nav-cta">Contact us</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"> Waste accountability</span>
+        <h1>The bin that knows<br>who wasted <em>what.</em></h1>
+        <p class="hero-sub">Sma Bi pairs a face-triggered lid with a weight sensor, so every gram of food waste gets tied to a person, a moment, and a fine — automatically. No footage review. No guessing.</p>
+        <div class="hero-cta-row">
+          <a href="#pilot" class="btn btn-primary">Contact us</a>
+          <a href="#how" class="btn btn-ghost">See how it works</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="num">1.3B</div><div class="lbl">tons of food wasted globally each year (FAO)</div></div>
+          <div><div class="num">20–30%</div><div class="lbl">estimated cut in plate waste once it's visible</div></div>
+          <div><div class="num">&lt;1s</div><div class="lbl">from face detection to lid access</div></div>
+        </div>
+      </div>
+
+      <div class="rig-wrap">
+        <div class="rig-frame">
+          <canvas id="bin-canvas"></canvas>
+          <div class="hud">
+            <div class="hud-row">
+              <div class="hud-status"><span class="hud-dot" id="hudDot"></span><span id="hudStatus">STANDBY</span></div>
+              <span style="color:var(--ink-faint)">SMA·BI‑01</span>
+            </div>
+            <div class="hud-metrics">
+              <div class="hud-metric"><div class="k">Weight</div><div class="v" id="hudWeight">0 g</div></div>
+              <div class="hud-metric"><div class="k">Fine</div><div class="v" id="hudFine">—</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="rig-caption">Live simulation of the detection → weigh → fine loop</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section id="problem">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">The problem</span>
+        <h2>Nobody owns the waste they make.</h2>
+        <p>Institutional food service runs on the honor system — and the honor system doesn't scale past the first free buffet.</p>
+      </div>
+      <div class="problem-grid reveal">
+        <div class="quote-card">
+          <p class="q">"We see the waste. We can't pinpoint who's doing it."</p>
+          <p class="attr">— common refrain from hostel wardens and cafeteria managers running CCTV‑only monitoring</p>
+        </div>
+        <div class="issue-list">
+          <div class="issue"><span class="tag">COST</span><p>High operational costs from food that's prepared, served, and never eaten.</p></div>
+          <div class="issue"><span class="tag">ID</span><p>No way to identify repeat offenders without manually scrubbing hours of footage.</p></div>
+          <div class="issue"><span class="tag">DATA</span><p>No real-time signal to adjust how much food gets served or taken in the first place.</p></div>
+        </div>
+      </div>
+      <p class="fao-line reveal"><strong>Roughly 1.3 billion tons of food are wasted worldwide every year (FAO)</strong> — and a disproportionate share of it happens in institutional settings: hostels, company cafeterias, university canteens. Waste bins there are "dumb": they collect trash without giving anyone data or a reason to take less.</p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">How Sma Bi works</span>
+        <h2>Five steps, no manual review.</h2>
+        <p>An ESP32-CAM, a load cell, and a motorized lid — orchestrated by a small vision model running on a local server.</p>
+      </div>
+      <div class="pipeline">
+        <div class="step reveal">
+          <div class="step-code">01</div>
+          <div class="step-body"><span class="tag">Feed</span><h3>Live video, always on</h3><p>The ESP32-CAM module streams a continuous video feed from the bin to a central detection computer.</p></div>
+        </div>
+        <div class="step reveal">
+          <div class="step-code">02</div>
+          <div class="step-body"><span class="tag">Scan</span><h3>Is a person there?</h3><p>OpenCV checks every frame for a human face — the trigger that turns an anonymous bin into an accountable one.</p></div>
+        </div>
+        <div class="step reveal">
+          <div class="step-code">03</div>
+          <div class="step-body"><span class="tag">Gate</span><h3>Face verified, lid unlocks</h3><p>Face detected sends a signal over WiFi to the ESP32, and an L298N motor driver opens the lid. No face, no access — the lid stays shut, blocking anonymous dumping.</p></div>
+        </div>
+        <div class="step reveal">
+          <div class="step-code">04</div>
+          <div class="step-body"><span class="tag">Weigh</span><h3>Every gram counted</h3><p>A load cell measures exactly how much waste was deposited, down to the gram.</p></div>
+        </div>
+        <div class="step reveal">
+          <div class="step-code">05</div>
+          <div class="step-body"><span class="tag">Bill</span><h3>The fine writes itself</h3><p>Weight × your rate becomes a fine, logged instantly against that disposal event — no one has to review footage or issue it by hand.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY DIFFERENT -->
+  <section id="different">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Why it's different</span>
+        <h2>This isn't a bin with a sensor bolted on.</h2>
+        <p>Smart bins that only track fill-level tell you a bin is full. Sma Bi tells you who filled it, and by how much.</p>
+      </div>
+      <div class="feat-grid reveal">
+        <div class="feat-card">
+          <svg class="feat-icon" viewBox="0 0 40 40" fill="none"><rect x="8" y="8" width="24" height="24" rx="6" stroke="var(--green)" stroke-width="1.6"/><path d="M8 16h24M16 8v8" stroke="var(--green)" stroke-width="1.6"/><circle cx="24" cy="24" r="3" stroke="var(--amber)" stroke-width="1.6"/></svg>
+          <h3>Face-triggered access</h3>
+          <p>The lid doesn't open automatically — it opens only for verified human presence, so every deposit has an owner.</p>
+        </div>
+        <div class="feat-card">
+          <svg class="feat-icon" viewBox="0 0 40 40" fill="none"><path d="M10 20a10 10 0 0 1 17-7l3-3M30 20a10 10 0 0 1-17 7l-3 3" stroke="var(--green)" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <h3>Real-time feedback loop</h3>
+          <p>Software doesn't just log data — it actively controls the hardware, opening and locking the lid based on live analysis.</p>
+        </div>
+        <div class="feat-card">
+          <svg class="feat-icon" viewBox="0 0 40 40" fill="none"><circle cx="15" cy="20" r="8" stroke="var(--green)" stroke-width="1.6"/><circle cx="25" cy="20" r="8" stroke="var(--amber)" stroke-width="1.6"/></svg>
+          <h3>Dual-mode monitoring</h3>
+          <p>Visual data (who's disposing) and sensor data (how much) work together, instead of two disconnected systems.</p>
+        </div>
+        <div class="feat-card">
+          <svg class="feat-icon" viewBox="0 0 40 40" fill="none"><path d="M20 6v10M20 6l-6 6M20 6l6 6" stroke="var(--amber)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="22" width="20" height="12" rx="3" stroke="var(--green)" stroke-width="1.6"/></svg>
+          <h3>Automated deterrent</h3>
+          <p>The fine is an automatic consequence of the action — not a manual slap on the wrist issued days later.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT -->
+  <section id="impact">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Expected impact</span>
+        <h2>Data changes behavior before fines do.</h2>
+        <p>Knowing a camera is watching, and a fine follows the weight, creates a quiet psychological nudge to take only what you'll eat.</p>
+      </div>
+      <div class="impact-grid reveal">
+        <div class="impact-card"><div class="num" data-count="1.3" data-suffix="B">0</div><div class="lbl">tons of food wasted worldwide every year, per the FAO</div></div>
+        <div class="impact-card"><div class="num" data-count="30" data-suffix="%">0</div><div class="lbl">estimated reduction in plate waste in target areas</div></div>
+        <div class="impact-card"><div class="num" data-count="3" data-suffix="">0</div><div class="lbl">UN Sustainable Development Goals directly supported</div></div>
+      </div>
+      <div class="sdg-row reveal">
+        <span class="sdg-chip"><b>SDG 12</b> — Responsible Consumption: targets Goal 12.3, halving per-capita food waste by 2030</span>
+        <span class="sdg-chip"><b>SDG 13</b> — Climate Action: less landfill waste means less methane</span>
+        <span class="sdg-chip"><b>SDG 11</b> — Sustainable Cities: accountable dining spaces, campus-wide</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO IT'S FOR -->
+  <section id="who">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Who it's for</span>
+        <h2>Anywhere a plate meets a bin.</h2>
+        <p>Built for institutional food service — where waste is high-volume, and accountability is hard to enforce manually.</p>
+      </div>
+      <div class="who-grid reveal">
+        <div class="who-card">
+          <span class="n">01</span>
+          <h3>Hostels & university dorms</h3>
+          <p>Monitor mess waste and identify repeat offenders without stationing anyone by the bin.</p>
+        </div>
+        <div class="who-card">
+          <span class="n">02</span>
+          <h3>Corporate cafeterias</h3>
+          <p>Cut catering costs and back sustainability commitments with real, per-bin data instead of estimates.</p>
+        </div>
+        <div class="who-card">
+          <span class="n">03</span>
+          <h3>Hotels & resorts</h3>
+          <p>Control buffet losses at the point of disposal, not just the point of sale.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">What's next</span>
+        <h2>From detection to a full waste operating system.</h2>
+        <p>The current prototype proves the loop. Here's how it scales.</p>
+      </div>
+      <div class="road-grid reveal">
+        <div class="road-col">
+          <span class="tag">Now</span>
+          <h3>Prototype</h3>
+          <ul>
+            <li>Face-triggered lid access</li>
+            <li>Live weight measurement</li>
+            <li>Automatic fine calculation</li>
+          </ul>
+        </div>
+        <div class="road-col">
+          <span class="tag">Next</span>
+          <h3>Pilot</h3>
+          <ul>
+            <li>WiFi-integrated single-screen dashboard</li>
+            <li>One-unit deployment in a hostel mess</li>
+            <li>Durability & user-reaction testing</li>
+          </ul>
+        </div>
+        <div class="road-col">
+          <span class="tag">Later</span>
+          <h3>Scale</li>
+          <ul>
+            <li>Face recognition & personal accounts</li>
+            <li>Mobile app for waste history</li>
+            <li>Cloud dashboard, solar power, composting integration</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILOT / TEAM CTA -->
+  <section id="pilot">
+    <div class="wrap">
+      <div class="pilot reveal">
+        <div>
+          <h2>Bring Sma Bi to your kitchen.</h2>
+          <p>The prototype is built, tested, and ready to pilot. If your hostel, cafeteria, or campus loses money on food no one owns up to, let's put a unit in for a week.</p>
+          <div class="pilot-cta">
+            <a class="btn btn-primary" href="mailto:surendar7645321@gmail.com">Contact us</a>
+            <a class="btn btn-ghost" href="#how">Read the technical flow</a>
+          </div>
+        </div>
+        <div class="team-list">
+          <div class="lbl">Team Sma Bi</div>
+          <div class="name">Surendar L</div>
+          <div class="name">Yuganthera D</div>
+          <div class="name">Vijayavarshini S</div>
+                   
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a href="#top" class="logo">Sma<span>Bi</span></a>
+    <div class="foot-links">
+      <a href="#how">How it works</a>
+      <a href="#impact">Impact</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#pilot">Contact us</a>
+    </div>
+    <div class="foot-copy">© 2026 Sma Bi — food waste accountability, automated.</div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Mobile nav ---------------- */
+  var navToggle = document.getElementById('navToggle');
+  var navLinksEl = document.querySelector('.nav-links');
+  navToggle.addEventListener('click', function(){
+    var open = navLinksEl.style.display === 'flex';
+    navLinksEl.style.display = open ? 'none' : 'flex';
+    navLinksEl.style.flexDirection = 'column';
+    navLinksEl.style.position = 'absolute';
+    navLinksEl.style.top = '100%';
+    navLinksEl.style.left = '0';
+    navLinksEl.style.right = '0';
+    navLinksEl.style.background = '#141c12';
+    navLinksEl.style.padding = '18px 28px';
+    navLinksEl.style.borderBottom = '1px solid var(--line)';
+  });
+  navLinksEl.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){ if(window.innerWidth<=860){ navLinksEl.style.display='none'; } });
+  });
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- Scroll reveal ---------------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window && !reduceMotion){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in-view'); io.unobserve(en.target); }
+      });
+    }, {threshold:.14, rootMargin:'0px 0px -40px 0px'});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in-view'); });
+  }
+
+  /* ---------------- Count-up numbers ---------------- */
+  var counters = document.querySelectorAll('[data-count]');
+  function animateCount(el){
+    var target = parseFloat(el.getAttribute('data-count'));
+    var suffix = el.getAttribute('data-suffix') || '';
+    var isDecimal = target % 1 !== 0;
+    var dur = 1400, start = null;
+    function step(ts){
+      if(!start) start = ts;
+      var p = Math.min((ts-start)/dur, 1);
+      var eased = 1 - Math.pow(1-p, 3);
+      var val = target*eased;
+      el.textContent = (isDecimal ? val.toFixed(1) : Math.round(val)) + suffix;
+      if(p<1) requestAnimationFrame(step);
+    }
+    if(reduceMotion){ el.textContent = (isDecimal?target.toFixed(1):target)+suffix; return; }
+    requestAnimationFrame(step);
+  }
+  if('IntersectionObserver' in window){
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ animateCount(en.target); cio.unobserve(en.target); }
+      });
+    }, {threshold:.6});
+    counters.forEach(function(el){ cio.observe(el); });
+  } else {
+    counters.forEach(animateCount);
+  }
+
+  /* ---------------- 3D Sma Bi rig ---------------- */
+  var canvas = document.getElementById('bin-canvas');
+  var frame = canvas.closest('.rig-frame');
+  var hudDot = document.getElementById('hudDot');
+  var hudStatus = document.getElementById('hudStatus');
+  var hudWeight = document.getElementById('hudWeight');
+  var hudFine = document.getElementById('hudFine');
+
+  if(!window.THREE){ return; }
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.set(0, 1.15, 6.6);
+  camera.lookAt(0, 0.25, 0);
+
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  function resizeRig(){
+    var w = frame.clientWidth, h = frame.clientHeight;
+    if(w===0||h===0) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  resizeRig();
+  window.addEventListener('resize', resizeRig);
+
+  /* lighting */
+  scene.add(new THREE.HemisphereLight(0x9fd066, 0x0c1109, 0.75));
+  var key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(3, 5, 4);
+  scene.add(key);
+  var amberLight = new THREE.PointLight(0xeaa53d, 0, 6);
+  amberLight.position.set(-1.6, 1.8, 1.8);
+  scene.add(amberLight);
+  var greenLight = new THREE.PointLight(0xa4d066, 0, 6);
+  greenLight.position.set(1.6, 1.4, 1.6);
+  scene.add(greenLight);
+
+  /* bin group */
+  var binGroup = new THREE.Group();
+  scene.add(binGroup);
+
+  var bodyMat = new THREE.MeshStandardMaterial({ color:0x232f20, roughness:0.55, metalness:0.35 });
+  var bandMat = new THREE.MeshStandardMaterial({ color:0x2c3a27, roughness:0.5, metalness:0.4 });
+  var body = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.12, 2.5, 28, 1, false), bodyMat);
+  body.position.y = -0.35;
+  binGroup.add(body);
+
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(1.34, 1.34, 0.16, 28), bandMat);
+  band.position.y = 0.55;
+  binGroup.add(band);
+
+  var innerRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.16, 0.05, 10, 28),
+    new THREE.MeshStandardMaterial({ color:0x111a10, roughness:0.6 })
+  );
+  innerRim.rotation.x = Math.PI/2;
+  innerRim.position.y = 0.92;
+  binGroup.add(innerRim);
+
+  /* lid on a hinge */
+  var lidPivot = new THREE.Group();
+  lidPivot.position.set(0, 0.92, -1.1);
+  binGroup.add(lidPivot);
+
+  var lidMat = new THREE.MeshStandardMaterial({ color:0x2a3826, roughness:0.4, metalness:0.5 });
+  var lid = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.28, 0.1, 28), lidMat);
+  lid.position.set(0, 0, 1.1);
+  lidPivot.add(lid);
+
+  var lidGlow = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.05, 28),
+    new THREE.MeshBasicMaterial({ color:0xa4d066, transparent:true, opacity:0, side:THREE.DoubleSide })
+  );
+  lidGlow.rotation.x = -Math.PI/2;
+  lidGlow.position.set(0, 0.06, 1.1);
+  lidPivot.add(lidGlow);
+
+  /* camera arm (ESP32-CAM stand-in) */
+  var armGroup = new THREE.Group();
+  armGroup.position.set(0.95, 0.55, -1.05);
+  binGroup.add(armGroup);
+  var armMat = new THREE.MeshStandardMaterial({ color:0x1a2318, roughness:0.5, metalness:0.3 });
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), armMat);
+  pole.position.y = 0.45;
+  armGroup.add(pole);
+  var camHead = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.16), armMat);
+  camHead.position.set(0, 0.95, 0);
+  camHead.rotation.x = 0.5;
+  armGroup.add(camHead);
+  var lensMat = new THREE.MeshStandardMaterial({ color:0x0c1109, emissive:0xa4d066, emissiveIntensity:0.3, roughness:0.3 });
+  var lens = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), lensMat);
+  lens.position.set(0, 0.9, 0.11);
+  armGroup.add(lens);
+
+  /* scan beam (cone) */
+  var beamMat = new THREE.MeshBasicMaterial({ color:0xa4d066, transparent:true, opacity:0, side:THREE.DoubleSide });
+  var beam = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.3, 24, 1, true), beamMat);
+  beam.position.set(0, 0.35, -0.55);
+  beam.rotation.x = Math.PI;
+  binGroup.add(beam);
+
+  /* waste particles */
+  var particleCount = 12;
+  var particles = [];
+  var pGeo = new THREE.IcosahedronGeometry(0.075, 0);
+  var pColors = [0x9fd066, 0xb97a24, 0x77a24a, 0xeaa53d];
+  for(var i=0;i<particleCount;i++){
+    var mat = new THREE.MeshStandardMaterial({ color: pColors[i % pColors.length], roughness:0.7 });
+    var mesh = new THREE.Mesh(pGeo, mat);
+    var angle = (i/particleCount) * Math.PI*2;
+    var r = 0.45 + (i%3)*0.15;
+    mesh.userData = {
+      baseX: Math.cos(angle)*r,
+      baseZ: Math.sin(angle)*r - 0.15,
+      delay: (i/particleCount)*0.35,
+      rotSpeed: 2 + Math.random()*3
+    };
+    mesh.visible = false;
+    binGroup.add(mesh);
+    particles.push(mesh);
+  }
+
+  /* ground disc for subtle depth */
+  var ground = new THREE.Mesh(
+    new THREE.CircleGeometry(3.2, 32),
+    new THREE.MeshBasicMaterial({ color:0x0d130b, transparent:true, opacity:0.5 })
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -1.62;
+  scene.add(ground);
+
+  binGroup.position.y = -0.15;
+  binGroup.rotation.y = -0.35;
+
+  /* ---------------- timeline / state machine ---------------- */
+  var weights = [220, 340, 150, 410];
+  var rate = 0.5; // currency per gram
+  var cycleIdx = 0;
+  var CYCLE = 9.0; // seconds
+  var lastPhase = '';
+
+  function setHud(status, busy){
+    if(status !== lastPhase){
+      hudStatus.textContent = status;
+      hudDot.classList.toggle('busy', !!busy);
+      lastPhase = status;
+    }
+  }
+
+  function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
+
+  function updateTimeline(t){
+    var tc = t % CYCLE;
+    var idx = Math.floor(t / CYCLE) % weights.length;
+    var targetWeight = weights[idx];
+    var targetFine = (targetWeight * rate).toFixed(2);
+
+    var lidOpenAngle = -1.85; // radians when fully open
+
+    if(tc < 1.8){
+      // standby / scanning
+      setHud('SCANNING…', false);
+      var pulse = (Math.sin(t*4)+1)/2;
+      beamMat.opacity = 0.06 + pulse*0.1;
+      lidPivot.rotation.x = 0;
+      lidGlow.material.opacity = 0;
+      hudWeight.textContent = '0 g';
+      hudFine.textContent = '—';
+      particles.forEach(function(p){ p.visible = false; });
+    } else if(tc < 2.4){
+      // face verified, lid opening
+      setHud('FACE VERIFIED', true);
+      var p = (tc-1.8)/0.6;
+      lidPivot.rotation.x = lidOpenAngle * easeOutCubic(Math.min(p,1));
+      beamMat.opacity = 0.16;
+      lidGlow.material.opacity = 0.5 * Math.min(p,1);
+      amberLight.intensity = 0;
+      greenLight.intensity = 1.1 * Math.min(p,1);
+    } else if(tc < 3.6){
+      // open, particles falling, weight counting up
+      setHud('LID OPEN — DEPOSITING', true);
+      lidPivot.rotation.x = lidOpenAngle;
+      beamMat.opacity = 0.05;
+      lidGlow.material.opacity = 0.35;
+      var wp = (tc-2.4)/1.2;
+      var w = Math.round(targetWeight * easeOutCubic(Math.min(wp,1)));
+      hudWeight.textContent = w + ' g';
+      particles.forEach(function(pt){
+        var pd = pt.userData;
+        var lp = Math.min(Math.max((wp - pd.delay) / 0.65, 0), 1);
+        pt.visible = lp > 0;
+        pt.position.set(pd.baseX, 1.9 - lp*2.15, pd.baseZ);
+        pt.rotation.x += 0.05*pd.rotSpeed*(reduceMotion?0:1);
+        pt.rotation.y += 0.04*pd.rotSpeed*(reduceMotion?0:1);
+        pt.material.opacity = 1;
+      });
+    } else if(tc < 4.2){
+      // weighing settle
+      setHud('WEIGHING…', true);
+      hudWeight.textContent = targetWeight + ' g';
+      particles.forEach(function(p){ p.visible = false; });
+    } else if(tc < 4.7){
+      // fine logged
+      setHud('FINE LOGGED', true);
+      hudFine.textContent = '₹' + targetFine;
+      amberLight.intensity = 1.2;
+      greenLight.intensity = 0.2;
+    } else if(tc < 5.3){
+      // lid closing
+      setHud('LID SECURED', false);
+      var cp = (tc-4.7)/0.6;
+      lidPivot.rotation.x = lidOpenAngle * (1-easeOutCubic(Math.min(cp,1)));
+      lidGlow.material.opacity = 0.35*(1-Math.min(cp,1));
+      amberLight.intensity = Math.max(0, 1.2*(1-cp));
+      greenLight.intensity = Math.max(0, 0.2*(1-cp));
+    } else {
+      // hold
+      setHud('STANDBY', false);
+      lidPivot.rotation.x = 0;
+      hudWeight.textContent = targetWeight + ' g';
+      hudFine.textContent = '₹' + targetFine;
+    }
+  }
+
+  /* ---------------- parallax ---------------- */
+  var mouseX = 0, mouseY = 0, curX = 0, curY = 0;
+  frame.addEventListener('mousemove', function(e){
+    var r = frame.getBoundingClientRect();
+    mouseX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    mouseY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  });
+  frame.addEventListener('mouseleave', function(){ mouseX = 0; mouseY = 0; });
+
+  /* ---------------- render loop ---------------- */
+  var clock = new THREE.Clock();
+  var visible = true;
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      visible = entries[0].isIntersecting;
+    }).observe(frame);
+  }
+
+  function renderFrame(){
+    var t = clock.getElapsedTime();
+    if(!reduceMotion){
+      updateTimeline(t);
+      binGroup.rotation.y = -0.35 + Math.sin(t*0.15)*0.18;
+      binGroup.position.y = -0.15 + Math.sin(t*0.6)*0.03;
+      curX += (mouseX - curX) * 0.06;
+      curY += (mouseY - curY) * 0.06;
+      camera.position.x = curX * 0.5;
+      camera.position.y = 1.15 - curY * 0.25;
+      camera.lookAt(0, 0.25, 0);
+    } else {
+      updateTimeline(2.0); // static: face verified frame
+    }
+    resizeRig();
+    renderer.render(scene, camera);
+    if(visible && !reduceMotion){ requestAnimationFrame(renderFrame); }
+    else if(!reduceMotion){ setTimeout(function(){ requestAnimationFrame(renderFrame); }, 200); }
+  }
+  requestAnimationFrame(renderFrame);
+
+})();
+</script>
+</body>
+</html>
